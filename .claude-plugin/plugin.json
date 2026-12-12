@@ -1,0 +1,9 @@
+{
+  "name": "nofallback",
+  "version": "0.1.0",
+  "description": "Stops AI from hiding errors: catch-all blocks that swallow the error or return made-up values, fake/mock data fallbacks, hardcoded secret defaults, and PHP @ error suppression. Claude rewrites the edit so failures show.",
+  "author": { "name": "Shadab Ahmed Khan", "url": "https://github.com/Shadab8989" },
+  "repository": "https://github.com/Shadab8989/nofallback",
+  "license": "MIT",
+  "keywords": ["error-handling", "fail-fast", "code-quality", "ai-slop", "hooks", "pre-commit"]
+}

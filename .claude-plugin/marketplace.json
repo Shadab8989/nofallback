@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "nofallback",
+  "description": "Fail loud. Stops AI from hiding errors behind silent fallbacks.",
+  "owner": { "name": "Shadab Ahmed Khan", "url": "https://github.com/Shadab8989" },
+  "plugins": [
+    {
+      "name": "nofallback",
+      "description": "A hook that blocks code which hides errors (catch-all swallows, fake data, secret defaults) before it reaches your files. Claude rewrites it so failures show.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
