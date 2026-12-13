@@ -10,6 +10,7 @@ Two ways to run it:
 Only code an edit ADDS is checked. Test, mock, fixture, seed and example files are
 skipped. Standard library only. If this script crashes, the edit is allowed.
 """
+import bisect
 import json
 import os
 import re
@@ -43,6 +44,7 @@ DOES_SOMETHING = re.compile(r"^(if|elif|else|for|foreach|while|do|try|with|await
                             r"case|echo|go|defer|unset|import|from|global|lock|using|delete)\b"
                             r"|^[\w$.]+\s*\(\s*\)$|[-+*/%|&^]=|\+\+|--")
 
+SECRET_DEFAULT = "hardcoded fallback for a secret"
 _DATA = r"data|values?|responses?|results?|records?|items|users?|list|json|payload|rows|products"
 SECRET = r"[A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|PWD|DSN|DATABASE_URL|CONNECTION_STRING|CREDENTIALS?)"
 LINE_RULES = [
@@ -51,7 +53,7 @@ LINE_RULES = [
         r"return(s|ing)?|serve[sd]?|serving|show(s|ing)?)\b.{0,40}?"
         r"\b(mock|dummy|fake|sample|stub|hard-?coded)[ _-]?(" + _DATA + r")\b"
         r"|(\?\?|\|\||\bor\b|\?:)\s*(mock|dummy|fake|sample)[\w$]*?(" + _DATA + r")", re.I)),
-    ("hardcoded fallback for a secret", re.compile(
+    (SECRET_DEFAULT, re.compile(
         r"\b(os\.environ\.get|os\.getenv|getenv|env|ENV\.fetch)\(\s*['\"]" + SECRET +
         r"['\"]\s*,\s*(['\"])[^'\"]+\3"
         r"|\b(os\.environ\.get|os\.getenv|getenv)\(\s*['\"]" + SECRET +
@@ -131,10 +133,13 @@ def verdict(body, names):
 
 
 def _close(masked, i):
-    """Index of the bracket that closes the one at masked[i], or -1."""
+    """Index of the bracket that closes the one at masked[i], or -1.
+
+    Gives up after 2,000 characters: a silent catch body is short, and the cap keeps
+    the hook fast on odd or unbalanced code."""
     pairs = {"{": "}", "(": ")"}
     o, c, depth = masked[i], pairs[masked[i]], 0
-    for j in range(i, len(masked)):
+    for j in range(i, min(len(masked), i + 2000)):
         if masked[j] == o:
             depth += 1
         elif masked[j] == c:
@@ -165,7 +170,8 @@ def catch_blocks(text, ext):
     """[(first line no, last line no, body, exception var names)] for catch-all blocks."""
     code, masked = code_only(text, ext)
     lines, mlines, out = code.split("\n"), masked.split("\n"), []
-    line_at = lambda pos: masked.count("\n", 0, pos)
+    breaks = [m.start() for m in re.finditer("\n", masked)]
+    line_at = lambda pos: bisect.bisect_left(breaks, pos)
     if ext in PY or ext in RB:
         head = (re.compile(r"^(\s*)except\b(?!\*)\s*([^:]*):(.*)$") if ext in PY
                 else re.compile(r"^(\s*)rescue\b(?!\s*:)()(.*)$"))
@@ -224,6 +230,8 @@ def findings(path, new_text, old_text=""):
     if ext not in PY | RB | GO | BRACE or SKIP_PATH.search(path.replace("\\", "/")):
         return []
     raw = new_text.split("\n")
+    if ".min." in path or max(map(len, raw)) > 3000:
+        return []  # minified or generated code: not written by hand, and slow to scan
     sig = lambda lines, a, b: " ".join(" ".join(lines[a:b + 1]).split())
     old_raw = old_text.split("\n")
     old = Counter(sig(old_raw, a, b) for a, b, _, _ in catch_blocks(old_text, ext))
@@ -246,7 +254,10 @@ def findings(path, new_text, old_text=""):
             continue
         for why, rx in LINE_RULES:
             if rx.search(line):
-                out.append((i, line.strip()[:120], why))
+                text = line.strip()
+                if why == SECRET_DEFAULT:  # never repeat the secret itself
+                    text = re.sub(r"(['\"`])[^'\"`]+\1", r"\1***\1", text)
+                out.append((i, text[:120], why))
         for why, exts, rx in CODE_RULES:
             if ext in exts and i < len(masked) and rx.search(masked[i]):
                 out.append((i, line.strip()[:120], why))
@@ -292,7 +303,8 @@ def deny(hits, path):
         + report(hits) + "\n\n"
         "Rewrite it so a failure is visible. Let the error propagate (drop the try/catch), "
         "or catch only the specific error you expect and handle it: log it, re-raise it, "
-        "retry, or return an error the caller must deal with. Never return fake, sample or "
+        "retry, or return an error the caller must deal with. Do not just delete error "
+        "handling the program needs to keep running: keep the catch and make it log. Never return fake, sample or "
         "default data when something fails, and never hardcode a fallback for a secret: "
         "fail when it is missing. If a fallback is truly the right behaviour here, log it, "
         "tell the user in your summary, and add 'nofallback:ok <reason>' on that line."

@@ -310,3 +310,25 @@ def test_windows_line_endings():
     assert reasons("a.py", py) == [SWALLOW]
     assert reasons("a.rb", "n = Integer(s) rescue nil\r\n") == [MADE_UP]
     assert reasons("a.ts", "try {\r\n  a()\r\n} catch {\r\n}\r\n") == [SWALLOW]
+
+
+def test_secret_value_is_never_repeated():
+    hits = nf.findings("a.py", "key = os.environ.get('OPENAI_API_KEY', 'sk-live-abc123')\n")
+    assert hits and "sk-live-abc123" not in hits[0][0] and "'***'" in hits[0][0]
+
+
+def test_minified_and_generated_files_skipped():
+    line = "function a(b){try{return c(b)}catch(e){return null}}" * 100
+    assert reasons("app.js", line + "\n") == []
+    assert reasons("vendor.min.js", "try { a() } catch { }\n") == []
+
+
+def test_big_file_stays_fast():
+    import time
+    code = "\n".join("function a%d(b) {\n  try { return c(b) } catch (e) { return null }\n}" % i
+                     for i in range(5000))
+    unclosed = "try { a() } catch (e) {\n" * 2000
+    start = time.time()
+    assert len(nf.findings("app.js", code)) == 5000
+    nf.findings("app.ts", unclosed)
+    assert time.time() - start < 5

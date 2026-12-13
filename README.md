@@ -67,10 +67,10 @@ The reason stays in the code, so the next person knows it was a choice, not an a
 
 ## Using Cursor, Codex, Copilot or another tool?
 
-Use it as a git pre-commit check. It compares each staged file with your last commit:
+Use it as a git pre-commit check. The script is pinned to release `v0.1.0`, so what runs on your machine never changes unless you download it again. It compares each staged file with your last commit:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Shadab8989/nofallback/main/hooks/nofallback.py -o .git/hooks/nofallback.py
+curl -fsSL https://raw.githubusercontent.com/Shadab8989/nofallback/v0.1.0/hooks/nofallback.py -o .git/hooks/nofallback.py
 cat > .git/hooks/pre-commit <<'EOF'
 #!/bin/sh
 for p in python3 python; do
@@ -97,6 +97,8 @@ A commit that adds a silent fallback stops and lists it.
   - Every flag I read by hand really was a catch-all that hid an error. Many were deliberate. That's what `nofallback:ok` is for.
   - Run it on your own code: `python scripts/false_positives.py <folder>`.
 - A catch that calls any function with arguments counts as handled, so `catch (e) { setLoading(false) }` passes even though it drops the error. It prefers missing a case to blocking good code.
+- It only ever blocks. It never approves an action for you, never sends anything over the network, never changes your files, and adds nothing to your repo. A normal check takes under 0.1 seconds.
+- Minified files (lines over 3,000 characters) are skipped.
 - On Windows, Claude Code runs hooks through Git Bash (it comes with Git for Windows). The hook tries `python3`, then `python`.
 
 ## Tests
@@ -106,7 +108,7 @@ pip install pytest
 pytest -q
 ```
 
-119 tests: every rule in every language, the real error handling it must leave alone, old vs new code, the hook's JSON output, and real git repos for the pre-commit mode. CI runs them on Linux, macOS and Windows.
+122 tests: every rule in every language, the real error handling it must leave alone, old vs new code, the hook's JSON output, and real git repos for the pre-commit mode. CI runs them on Linux, macOS and Windows.
 
 ## Contributing
 
