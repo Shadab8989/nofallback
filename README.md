@@ -97,6 +97,7 @@ A commit that adds a silent fallback stops and lists it.
   - Every flag I read by hand really was a catch-all that hid an error. Many were deliberate. That's what `nofallback:ok` is for.
   - Run it on your own code: `python scripts/false_positives.py <folder>`.
 - A catch that calls any function with arguments counts as handled, so `catch (e) { setLoading(false) }` passes even though it drops the error. It prefers missing a case to blocking good code.
+- It checks code written with Claude's Write and Edit tools. Code written through a shell command (`cat > file`, `Set-Content`) is not checked as it is written; the git pre-commit mode catches it when you commit.
 - It only ever blocks. It never approves an action for you, never sends anything over the network, never changes your files, and adds nothing to your repo. A normal check takes under 0.1 seconds.
 - Minified files (lines over 3,000 characters) are skipped.
 - On Windows, Claude Code runs hooks through Git Bash (it comes with Git for Windows). The hook tries `python3`, then `python`.
