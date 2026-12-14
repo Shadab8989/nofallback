@@ -28,6 +28,13 @@ In Claude Code:
 /plugin install nofallback@nofallback
 ```
 
+Or from a terminal:
+
+```
+claude plugin marketplace add Shadab8989/nofallback
+claude plugin install nofallback@nofallback
+```
+
 Restart Claude Code. Needs **Python 3.9+** (`python3 --version` or `python --version`).
 
 ## What it blocks
@@ -93,8 +100,8 @@ A commit that adds a silent fallback stops and lists it.
 - It reads patterns, not meaning. It catches the common shapes, not every way to hide an error.
 - Human code trips it too, and some of that is on purpose. Measured with every line treated as new (the worst case):
   - Python 3.12's `Lib` folder with its installed packages (803,359 lines): 169 flags, about **1 per 5,000 lines**.
-  - The npm CLI with its dependencies (208,195 lines of JavaScript): 225 flags, about **1 per 1,000 lines**. Many were "does this file exist" checks like `stat(f).catch(() => false)`.
-  - Every flag I read by hand really was a catch-all that hid an error. Many were deliberate. That's what `nofallback:ok` is for.
+  - The npm CLI with its dependencies (208,195 lines, mostly JavaScript): 225 flags, about **1 per 1,000 lines**. Many were "does this file exist" checks like `stat(f).catch(() => false)`.
+  - Every flag we checked by hand really was a catch-all that hid an error. Many were deliberate. That's what `nofallback:ok` is for.
   - Run it on your own code: `python scripts/false_positives.py <folder>`.
 - A catch that calls any function with arguments counts as handled, so `catch (e) { setLoading(false) }` passes even though it drops the error. It prefers missing a case to blocking good code.
 - It checks code written with Claude's Write and Edit tools. Code written through a shell command (`cat > file`, `Set-Content`) is not checked as it is written; the git pre-commit mode catches it when you commit.
@@ -109,7 +116,7 @@ pip install pytest
 pytest -q
 ```
 
-122 tests: every rule in every language, the real error handling it must leave alone, old vs new code, the hook's JSON output, and real git repos for the pre-commit mode. CI runs them on Linux, macOS and Windows.
+122 tests: every rule in every language, the real error handling it must leave alone, old vs new code, the hook's JSON output, and real git repos for the pre-commit mode. CI runs them on Linux and Windows, Python 3.9 to 3.14.
 
 ## Contributing
 
